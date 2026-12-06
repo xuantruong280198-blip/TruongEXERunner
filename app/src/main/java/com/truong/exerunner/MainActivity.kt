@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         updateCard.addView(Button(this).apply { text = "Kiểm tra cập nhật"; isAllCaps = false; setOnClickListener { checkForUpdate() } }, matchWrap())
         content.addView(updateCard)
 
-        content.addView(text("BUILD 0.5.1  •  WINLATOR RUNTIME INTEGRATION", 11, muted, true).apply {
+        content.addView(text("BUILD 0.5.3  •  CAMERA PREVIEW", 11, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, dp(8))
         })
