@@ -23,10 +23,10 @@
         android:extractNativeLibs="true"
         android:allowAudioPlaybackCapture="true">
 
-        <activity android:name=".BrowserActivity" android:exported="false" />
-        <activity android:name=".UsbSerialActivity" android:exported="false" />
+        <activity android:name="com.truong.exerunner.BrowserActivity" android:exported="false" />
+        <activity android:name="com.truong.exerunner.UsbSerialActivity" android:exported="false" />
 
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name="com.truong.exerunner.MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
