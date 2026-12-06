@@ -5,6 +5,16 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Environment
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.net.Uri
+import android.os.AsyncTask
+import android.os.Build
+import android.provider.Settings
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
@@ -32,6 +42,22 @@ class MainActivity : Activity() {
     private lateinit var networkStatus: TextView
     private lateinit var exeButton: Button
     private var importedExe: File? = null
+    private var updateDownloadId: Long = -1L
+    private val updateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2L) != updateDownloadId) return
+            val uri = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).getUriForDownloadedFile(updateDownloadId)
+            if (uri == null) { Toast.makeText(this@MainActivity, "Tải APK cập nhật thất bại", Toast.LENGTH_LONG).show(); return }
+            if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                Toast.makeText(this@MainActivity, "Cho phép cài ứng dụng từ nguồn này rồi mở lại tệp APK trong Download.", Toast.LENGTH_LONG).show()
+                return
+            }
+            val install = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(install)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +65,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         buildHome()
         refreshStatus()
+        registerReceiver(updateReceiver, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE))
     }
 
     private fun buildHome() {
@@ -124,8 +151,11 @@ class MainActivity : Activity() {
         content.addView(sectionCard("WEB SERIAL", "WebView Android chưa cung cấp navigator.serial. Bản này bổ sung terminal USB Serial riêng trong ứng dụng; kết nối Web Serial trực tiếp từ website sẽ cần cầu nối JavaScript riêng."))
         content.addView(sectionCard("CAMERA",
             "Chưa tích hợp. Kế hoạch gồm camera trước/sau Android và webcam USB chuẩn UVC; không phải mọi camera USB đều tương thích."))
-        content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
-            "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
+        val updateCard = card()
+        updateCard.addView(text("CẬP NHẬT ỨNG DỤNG", 12, accent, true))
+        updateCard.addView(text("Kiểm tra GitHub Releases, tải APK mới và chuyển Android sang màn hình xác nhận cài đặt.", 14, Color.WHITE, false).apply { setPadding(0, dp(8), 0, dp(10)) })
+        updateCard.addView(Button(this).apply { text = "Kiểm tra cập nhật"; isAllCaps = false; setOnClickListener { checkForUpdate() } }, matchWrap())
+        content.addView(updateCard)
 
         content.addView(text("BUILD 0.5.1  •  WINLATOR RUNTIME INTEGRATION", 11, muted, true).apply {
             gravity = Gravity.CENTER
@@ -133,6 +163,41 @@ class MainActivity : Activity() {
         })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+    }
+
+    private fun checkForUpdate() {
+        Toast.makeText(this, "Đang kiểm tra bản phát hành…", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val conn = (URL("https://api.github.com/repos/xuantruong280198-blip/TruongEXERunner/releases/latest").openConnection() as HttpURLConnection)
+                conn.connectTimeout = 12000; conn.readTimeout = 12000
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "TruongEXERunner-Android")
+                if (conn.responseCode != 200) throw IllegalStateException("GitHub chưa có Release chính thức (HTTP ${conn.responseCode})")
+                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                val tag = json.optString("tag_name", "")
+                val assets = json.optJSONArray("assets") ?: throw IllegalStateException("Release chưa có APK đính kèm")
+                var apkUrl: String? = null
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    if (a.optString("name").endsWith(".apk", true)) { apkUrl = a.optString("browser_download_url"); break }
+                }
+                if (apkUrl.isNullOrBlank()) throw IllegalStateException("Release chưa đính kèm tệp APK")
+                runOnUiThread {
+                    val req = DownloadManager.Request(Uri.parse(apkUrl)).setTitle("Truong EXE Runner $tag")
+                        .setDescription("Đang tải bản cập nhật")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "TruongEXERunner-$tag.apk")
+                    updateDownloadId = (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+                    Toast.makeText(this, "Đã tìm thấy $tag. Bắt đầu tải APK.", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) { runOnUiThread { Toast.makeText(this, "Cập nhật: ${e.message}", Toast.LENGTH_LONG).show() } }
+        }.start()
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(updateReceiver) } catch (_: Exception) {}
+        super.onDestroy()
     }
 
     private fun chooseExe() {
