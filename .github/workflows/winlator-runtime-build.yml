@@ -33,6 +33,15 @@ jobs:
           if [ -d winlator-src/app/src/main/cpp ]; then cp -R winlator-src/app/src/main/cpp/. app/src/main/cpp/; fi
           if [ -d winlator-src/app/src/main/jniLibs ]; then mkdir -p app/src/main/jniLibs; cp -R winlator-src/app/src/main/jniLibs/. app/src/main/jniLibs/; fi
           if [ -d winlator/app/src/main/assets ]; then cp -R winlator/app/src/main/assets/. app/src/main/assets/; fi
+          # The upstream resource copy overwrites local attrs.xml; restore Material attrs required by Winlator Java sources.
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/trex_compat_attrs.xml <<'EOF'
+          <resources>
+              <attr name="colorAccent" format="color" />
+              <attr name="colorError" format="color" />
+              <attr name="colorPrimarySurface" format="color" />
+          </resources>
+          EOF
           test -f app/src/main/cpp/CMakeLists.txt
           test -f app/src/main/java/com/winlator/MainActivity.java
       - name: Set up Java 17
