@@ -2,85 +2,194 @@ package com.truong.exerunner
 
 import android.app.Activity
 import android.os.Bundle
-import android.hardware.usb.UsbManager
 import android.content.Context
+import android.content.Intent
+import android.database.Cursor
 import android.graphics.Color
+import android.graphics.Typeface
+import android.hardware.usb.UsbManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import android.graphics.Typeface
+import java.io.File
+import java.io.FileOutputStream
 
 class MainActivity : Activity() {
-    private val blue = Color.rgb(62, 139, 255)
-    private val panel = Color.rgb(29, 42, 62)
-    private val muted = Color.rgb(170, 185, 207)
+    private val bg = Color.rgb(10, 16, 29)
+    private val card = Color.rgb(22, 32, 51)
+    private val accent = Color.rgb(86, 156, 255)
+    private val muted = Color.rgb(157, 174, 199)
+    private lateinit var exeStatus: TextView
+    private lateinit var usbStatus: TextView
+    private lateinit var networkStatus: TextView
+    private lateinit var exeButton: Button
+    private var importedExe: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(12, 19, 32)
-        window.navigationBarColor = Color.rgb(12, 19, 32)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
         buildHome()
+        refreshStatus()
     }
 
     private fun buildHome() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(22, 28, 22, 20)
-            setBackgroundColor(Color.rgb(12, 19, 32))
+            setBackgroundColor(bg)
+            setPadding(dp(22), dp(24), dp(22), dp(18))
         }
         val scroll = ScrollView(this)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
 
-        content.addView(label("TRUONG EXE RUNNER", 13, blue, true))
-        content.addView(label("Windows apps trên Android", 26, Color.WHITE, true).also {
-            it.setPadding(0, 12, 0, 5)
+        content.addView(text("TRUONG  /  EXE RUNNER", 12, accent, true))
+        content.addView(text("Windows apps.\nTrên Android.", 30, Color.WHITE, true).apply {
+            setPadding(0, dp(12), 0, dp(8))
         })
-        content.addView(label("Môi trường tương thích Windows 10 · 64-bit", 14, muted, false))
+        content.addView(text("Xiaomi Pad 6  •  ARM64  •  Windows 10 compatibility profile", 12, muted, false))
+        content.addView(space(20))
 
-        content.addView(section("Môi trường Windows", "Wine / Box64 sẽ được tích hợp ở giai đoạn tiếp theo. Đây chưa phải Windows 10 đầy đủ."))
-        content.addView(section("Internet & trình duyệt", "Kết nối Internet Android; phần trình duyệt và Web Serial cần lớp tích hợp riêng."))
-        content.addView(section("USB & thiết bị ngoại vi", usbSummary()))
-        content.addView(section("Camera", "Dự kiến hỗ trợ camera trước/sau qua Android Camera API và webcam USB chuẩn UVC."))
-        content.addView(section("Cập nhật ứng dụng", "Kiểm tra bản phát hành mới từ GitHub Releases sau khi cấu hình repository."))
-
-        val refresh = Button(this).apply {
-            text = "Làm mới trạng thái USB"
-            setOnClickListener { Toast.makeText(this@MainActivity, usbSummary(), Toast.LENGTH_LONG).show() }
+        val runCard = card()
+        runCard.addView(text("CHẠY ỨNG DỤNG", 12, accent, true))
+        runCard.addView(text("Chọn tệp .EXE từ bộ nhớ máy hoặc USB.", 16, Color.WHITE, true).apply {
+            setPadding(0, dp(8), 0, dp(5))
+        })
+        runCard.addView(text("Tệp sẽ được nhập vào khu vực ứng dụng. Bộ máy Wine/Box64 chưa được tích hợp trong bản này nên chưa thể thực thi EXE.", 13, muted, false))
+        exeStatus = text("Chưa chọn tệp EXE", 13, Color.WHITE, false).apply { setPadding(0, dp(12), 0, dp(8)) }
+        runCard.addView(exeStatus)
+        exeButton = Button(this).apply {
+            text = "＋  Chọn tệp EXE"
+            isAllCaps = false
+            setOnClickListener { chooseExe() }
         }
-        content.addView(refresh)
+        runCard.addView(exeButton, matchWrap())
+        content.addView(runCard)
+
+        content.addView(sectionCard("MÔI TRƯỜNG WINDOWS",
+            "Mục tiêu: Wine + Box64/Box86 trên ARM64. Hồ sơ tương thích đặt Windows 10 64-bit; đây không phải hệ điều hành Windows đầy đủ."))
+        val deviceCard = card()
+        deviceCard.addView(text("THIẾT BỊ & KẾT NỐI", 12, accent, true))
+        usbStatus = text("Đang kiểm tra USB…", 14, Color.WHITE, false).apply { setPadding(0, dp(10), 0, dp(8)) }
+        networkStatus = text("Đang kiểm tra Internet…", 14, Color.WHITE, false)
+        deviceCard.addView(usbStatus)
+        deviceCard.addView(networkStatus)
+        val refresh = Button(this).apply {
+            text = "Làm mới trạng thái"
+            isAllCaps = false
+            setOnClickListener { refreshStatus() }
+        }
+        deviceCard.addView(refresh, matchWrap())
+        content.addView(deviceCard)
+
+        content.addView(sectionCard("USB & WEB SERIAL",
+            "Đã có bước phát hiện thiết bị USB cơ bản. Chưa có truyền dữ liệu USB Serial, Web Serial API hoặc chuyển tiếp driver Windows."))
+        content.addView(sectionCard("CAMERA",
+            "Chưa tích hợp. Kế hoạch gồm camera trước/sau Android và webcam USB chuẩn UVC; không phải mọi camera USB đều tương thích."))
+        content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
+            "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
+
+        content.addView(text("BUILD 0.2.0  •  EARLY DEVELOPMENT", 11, muted, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(22), 0, dp(8))
+        })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
 
-    private fun label(text: String, size: Int, color: Int, bold: Boolean): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = size.toFloat()
-            setTextColor(color)
-            if (bold) setTypeface(null, Typeface.BOLD)
+    private fun chooseExe() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "application/vnd.microsoft.portable-executable",
+                "application/x-msdownload",
+                "application/octet-stream"
+            ))
         }
-
-    private fun section(title: String, detail: String): LinearLayout {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(18, 16, 18, 16)
-            setBackgroundColor(panel)
-        }
-        val titleView = label(title, 17, Color.WHITE, true)
-        val detailView = label(detail, 13, muted, false).apply { setPadding(0, 7, 0, 0) }
-        box.addView(titleView)
-        box.addView(detailView)
-        val lp = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.setMargins(0, 18, 0, 0)
-        box.layoutParams = lp
-        return box
+        startActivityForResult(intent, PICK_EXE)
     }
 
-    private fun usbSummary(): String {
+    @Deprecated("Legacy activity result used to keep the starter free of extra dependencies")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_EXE || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            val name = displayName(uri) ?: "selected.exe"
+            if (!name.lowercase().endsWith(".exe")) {
+                Toast.makeText(this, "Hãy chọn tệp có đuôi .exe", Toast.LENGTH_LONG).show()
+                return
+            }
+            val dir = File(filesDir, "imported").apply { mkdirs() }
+            val target = File(dir, name)
+            contentResolver.openInputStream(uri).use { input ->
+                requireNotNull(input) { "Không đọc được tệp đã chọn" }
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            }
+            importedExe = target
+            exeStatus.text = "Đã nhập: ${target.name}\nDung lượng: ${target.length() / 1024} KB\nChờ tích hợp Wine/Box64 để chạy."
+            exeButton.text = "Chọn EXE khác"
+            Toast.makeText(this, "Đã nhập tệp EXE vào ứng dụng", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Không nhập được tệp: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun displayName(uri: Uri): String? {
+        var cursor: Cursor? = null
+        return try {
+            cursor = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            if (cursor != null && cursor.moveToFirst()) cursor.getString(0) else uri.lastPathSegment
+        } finally { cursor?.close() }
+    }
+
+    private fun refreshStatus() {
         val manager = getSystemService(Context.USB_SERVICE) as UsbManager
         val devices = manager.deviceList.values
-        return if (devices.isEmpty()) "Chưa phát hiện thiết bị USB đang kết nối."
-        else "Đã phát hiện ${devices.size} thiết bị USB: " +
-            devices.joinToString { "${it.manufacturerName ?: "USB"} ${it.productName ?: ""}".trim() }
+        usbStatus.text = if (devices.isEmpty()) "USB: Chưa phát hiện thiết bị nào."
+        else "USB: ${devices.size} thiết bị — " + devices.joinToString { it.productName ?: it.deviceName }
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val active = cm.activeNetwork
+        val caps = active?.let { cm.getNetworkCapabilities(it) }
+        val online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        networkStatus.text = if (online) "Internet: Đã kết nối" else "Internet: Chưa có kết nối xác thực"
     }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(17), dp(18), dp(17))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(card)
+            cornerRadius = dp(18).toFloat()
+        }
+        val lp = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.bottomMargin = dp(14)
+        layoutParams = lp
+    }
+
+    private fun sectionCard(title: String, detail: String): View = card().apply {
+        addView(text(title, 12, accent, true))
+        addView(text(detail, 14, Color.WHITE, false).apply { setPadding(0, dp(8), 0, 0) })
+    }
+
+    private fun text(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
+        text = value
+        textSize = size.toFloat()
+        setTextColor(color)
+        if (bold) setTypeface(null, Typeface.BOLD)
+        setLineSpacing(dp(2).toFloat(), 1f)
+    }
+
+    private fun space(height: Int) = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(height)) }
+    private fun matchWrap() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object { private const val PICK_EXE = 4102 }
 }
