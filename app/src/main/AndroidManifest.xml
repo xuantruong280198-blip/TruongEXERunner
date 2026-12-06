@@ -24,7 +24,7 @@
         android:extractNativeLibs="true"
         android:allowAudioPlaybackCapture="true">
 
-        <activity android:name="com.truong.exerunner.BrowserActivity" android:exported="false" />
+        <activity android:name="com.truong.exerunner.CameraActivity" android:exported="false" />\n        <activity android:name="com.truong.exerunner.BrowserActivity" android:exported="false" />
         <activity android:name="com.truong.exerunner.UsbSerialActivity" android:exported="false" />
 
         <activity android:name="com.truong.exerunner.MainActivity" android:exported="true">
