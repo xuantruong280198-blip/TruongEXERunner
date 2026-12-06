@@ -32,7 +32,7 @@ class UsbSerialActivity : Activity(), SerialInputOutputManager.Listener {
     private val permissionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != actionUsbPermission) return
-            val device = intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java)
+            val device = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE, android.hardware.usb.UsbDevice::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra(android.hardware.usb.UsbManager.EXTRA_DEVICE) as? android.hardware.usb.UsbDevice
             if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false) && device != null) {
                 connectDevice(device.deviceId)
             } else append("Quyền USB bị từ chối.")
@@ -43,8 +43,12 @@ class UsbSerialActivity : Activity(), SerialInputOutputManager.Listener {
         super.onCreate(savedInstanceState)
         manager = getSystemService(Context.USB_SERVICE) as UsbManager
         val filter = IntentFilter(actionUsbPermission)
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        else @Suppress("DEPRECATION") registerReceiver(permissionReceiver, filter)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(permissionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(permissionReceiver, filter)
+        }
         buildUi()
         refreshDevices()
     }
