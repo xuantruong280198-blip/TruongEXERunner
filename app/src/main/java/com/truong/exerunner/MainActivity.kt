@@ -1,7 +1,10 @@
 package com.truong.exerunner
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Environment
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
@@ -60,7 +63,7 @@ class MainActivity : Activity() {
         runCard.addView(text("Chọn tệp .EXE từ bộ nhớ máy hoặc USB.", 16, Color.WHITE, true).apply {
             setPadding(0, dp(8), 0, dp(5))
         })
-        runCard.addView(text("Tệp sẽ được nhập vào khu vực ứng dụng. Bộ máy Wine/Box64 chưa được tích hợp trong bản này nên chưa thể thực thi EXE.", 13, muted, false))
+        runCard.addView(text("EXE được sao chép vào Download/TruongEXERunner để mở bằng môi trường Wine/Box64 đã tích hợp.", 13, muted, false))
         exeStatus = text("Chưa chọn tệp EXE", 13, Color.WHITE, false).apply { setPadding(0, dp(12), 0, dp(8)) }
         runCard.addView(exeStatus)
         exeButton = Button(this).apply {
@@ -133,6 +136,14 @@ class MainActivity : Activity() {
     }
 
     private fun chooseExe() {
+        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE), STORAGE_PERMISSION)
+            return
+        }
+        openExePicker()
+    }
+
+    private fun openExePicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -143,6 +154,14 @@ class MainActivity : Activity() {
             ))
         }
         startActivityForResult(intent, PICK_EXE)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == STORAGE_PERMISSION) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) openExePicker()
+            else Toast.makeText(this, "Cần quyền lưu EXE vào thư mục Download để Winlator truy cập được.", Toast.LENGTH_LONG).show()
+        }
     }
 
     @Deprecated("Legacy activity result used to keep the starter free of extra dependencies")
@@ -156,15 +175,17 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Hãy chọn tệp có đuôi .exe", Toast.LENGTH_LONG).show()
                 return
             }
-            val dir = File(filesDir, "imported").apply { mkdirs() }
+            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val dir = File(downloads, "TruongEXERunner").apply { mkdirs() }
             val target = File(dir, name)
             contentResolver.openInputStream(uri).use { input ->
                 requireNotNull(input) { "Không đọc được tệp đã chọn" }
                 FileOutputStream(target).use { output -> input.copyTo(output) }
             }
             importedExe = target
-            exeStatus.text = "Đã nhập: ${target.name}\nDung lượng: ${target.length() / 1024} KB\nChờ tích hợp Wine/Box64 để chạy."
-            exeButton.text = "Chọn EXE khác"
+            exeStatus.text = "Đã chép vào: Download/TruongEXERunner/${target.name}\nDung lượng: ${target.length() / 1024} KB\nMở môi trường Windows, chọn container rồi duyệt tới thư mục Download để chạy."
+            exeButton.text = "Mở môi trường Windows"
+            exeButton.setOnClickListener { startActivity(Intent(this@MainActivity, com.winlator.MainActivity::class.java)) }
             Toast.makeText(this, "Đã nhập tệp EXE vào ứng dụng", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Không nhập được tệp: ${e.message}", Toast.LENGTH_LONG).show()
@@ -221,5 +242,8 @@ class MainActivity : Activity() {
     private fun matchWrap() = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    companion object { private const val PICK_EXE = 4102 }
+    companion object {
+        private const val PICK_EXE = 4102
+        private const val STORAGE_PERMISSION = 4103
+    }
 }
