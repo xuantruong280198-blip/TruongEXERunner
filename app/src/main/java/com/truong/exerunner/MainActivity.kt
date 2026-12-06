@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
             "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
 
-        content.addView(text("BUILD 0.5.0  •  WINLATOR RUNTIME INTEGRATION", 11, muted, true).apply {
+        content.addView(text("BUILD 0.5.1  •  WINLATOR RUNTIME INTEGRATION", 11, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, dp(8))
         })
