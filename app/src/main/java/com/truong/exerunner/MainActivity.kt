@@ -98,14 +98,23 @@ class MainActivity : Activity() {
         browserCard.addView(browserButton, matchWrap())
         content.addView(browserCard)
 
-        content.addView(sectionCard("USB & WEB SERIAL",
-            "Đã có bước phát hiện thiết bị USB cơ bản. Trình duyệt hiện dùng Android WebView; Web Serial API chưa được hỗ trợ trong bản này. Cần triển khai cầu nối USB Serial riêng."))
+        val serialCard = card()
+        serialCard.addView(text("USB SERIAL TERMINAL", 12, accent, true))
+        serialCard.addView(text("Kết nối thiết bị CDC, FTDI, CP210x và CH340/CH341 qua USB OTG.", 14, Color.WHITE, false).apply { setPadding(0, dp(8), 0, dp(10)) })
+        val serialButton = Button(this).apply {
+            text = "Mở USB Serial"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@MainActivity, UsbSerialActivity::class.java)) }
+        }
+        serialCard.addView(serialButton, matchWrap())
+        content.addView(serialCard)
+        content.addView(sectionCard("WEB SERIAL", "WebView Android chưa cung cấp navigator.serial. Bản này bổ sung terminal USB Serial riêng trong ứng dụng; kết nối Web Serial trực tiếp từ website sẽ cần cầu nối JavaScript riêng."))
         content.addView(sectionCard("CAMERA",
             "Chưa tích hợp. Kế hoạch gồm camera trước/sau Android và webcam USB chuẩn UVC; không phải mọi camera USB đều tương thích."))
         content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
             "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
 
-        content.addView(text("BUILD 0.3.0  •  EARLY DEVELOPMENT", 11, muted, true).apply {
+        content.addView(text("BUILD 0.4.0  •  USB SERIAL TERMINAL", 11, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, dp(8))
         })
