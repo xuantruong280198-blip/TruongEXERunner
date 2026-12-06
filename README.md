@@ -1,23 +1,24 @@
 # Truong EXE Runner
 
-Android ARM64 project for Xiaomi Pad 6.
+Android ARM64 project for Xiaomi Pad 6 (Snapdragon 870).
 
-## Current build: 0.2.0
+## Current build: 0.3.0
 - Native tablet dashboard
-- EXE file picker and import into the app's private storage
-- Basic USB Host device enumeration
+- Import Windows .EXE files into app-private storage (import only; not executable yet)
+- USB Host device enumeration
 - Android network connectivity status
+- Integrated Android WebView browser with URL/search navigation
 - GitHub Actions debug APK build
 
-## Not implemented yet
-- **EXE execution:** Wine + Box64/Box86 runtime is not included. Selecting an EXE only imports it; it does not run.
-- Windows 10 compatibility profile (a Wine setting, not a real Windows kernel)
-- Browser with Web Serial API and USB serial bridge
-- Android camera / USB UVC camera bridge
-- In-app GitHub Releases updater
+## Not implemented
+- Wine + Box64/Box86 Windows execution runtime
+- Windows 10 compatibility profile (Wine configuration, not a Windows kernel)
+- Web Serial API support or USB serial terminal/bridge
+- USB camera/UVC and Android camera capture bridge
+- In-app GitHub Releases APK updater
 
-## Device target
-Xiaomi Pad 6, Snapdragon 870, Adreno 650, Android 14, ARM64.
+## Compatibility
+The embedded browser is Android WebView. Android WebView does not expose the Web Serial API in this build, so websites that require `navigator.serial` will not yet work. USB Host detection is not equivalent to USB serial communication. Wine cannot load arbitrary Windows kernel drivers, and generic Windows USB passthrough is not automatic.
 
-## Important compatibility notes
-Wine cannot load arbitrary Windows kernel drivers. Generic USB passthrough is not automatic. Web Serial requires a browser/runtime and Android USB permission bridge that support it. Camera support needs a separate Android-side capture bridge.
+## Build
+GitHub Actions workflow: `.github/workflows/android.yml`
