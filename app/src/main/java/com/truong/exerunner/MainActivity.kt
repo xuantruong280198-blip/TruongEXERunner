@@ -87,14 +87,25 @@ class MainActivity : Activity() {
         deviceCard.addView(refresh, matchWrap())
         content.addView(deviceCard)
 
+        val browserCard = card()
+        browserCard.addView(text("TRÌNH DUYỆT TÍCH HỢP", 12, accent, true))
+        browserCard.addView(text("Mở website và sử dụng Internet ngay trong EXE Runner.", 14, Color.WHITE, false).apply { setPadding(0, dp(8), 0, dp(10)) })
+        val browserButton = Button(this).apply {
+            text = "Mở trình duyệt"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@MainActivity, BrowserActivity::class.java)) }
+        }
+        browserCard.addView(browserButton, matchWrap())
+        content.addView(browserCard)
+
         content.addView(sectionCard("USB & WEB SERIAL",
-            "Đã có bước phát hiện thiết bị USB cơ bản. Chưa có truyền dữ liệu USB Serial, Web Serial API hoặc chuyển tiếp driver Windows."))
+            "Đã có bước phát hiện thiết bị USB cơ bản. Trình duyệt hiện dùng Android WebView; Web Serial API chưa được hỗ trợ trong bản này. Cần triển khai cầu nối USB Serial riêng."))
         content.addView(sectionCard("CAMERA",
             "Chưa tích hợp. Kế hoạch gồm camera trước/sau Android và webcam USB chuẩn UVC; không phải mọi camera USB đều tương thích."))
         content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
             "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
 
-        content.addView(text("BUILD 0.2.0  •  EARLY DEVELOPMENT", 11, muted, true).apply {
+        content.addView(text("BUILD 0.3.0  •  EARLY DEVELOPMENT", 11, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, dp(8))
         })
