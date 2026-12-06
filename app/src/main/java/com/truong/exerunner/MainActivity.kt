@@ -71,6 +71,16 @@ class MainActivity : Activity() {
         runCard.addView(exeButton, matchWrap())
         content.addView(runCard)
 
+        val runtimeCard = card()
+        runtimeCard.addView(text("WINDOWS RUNTIME • WINE + BOX64", 12, accent, true))
+        runtimeCard.addView(text("Mở môi trường chạy ứng dụng Windows tích hợp trong Truong EXE Runner.", 14, Color.WHITE, false).apply { setPadding(0, dp(8), 0, dp(10)) })
+        runtimeCard.addView(Button(this).apply {
+            text = "Mở môi trường Windows"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@MainActivity, com.winlator.MainActivity::class.java)) }
+        }, matchWrap())
+        content.addView(runtimeCard)
+
         content.addView(sectionCard("MÔI TRƯỜNG WINDOWS",
             "Mục tiêu: Wine + Box64/Box86 trên ARM64. Hồ sơ tương thích đặt Windows 10 64-bit; đây không phải hệ điều hành Windows đầy đủ."))
         val deviceCard = card()
@@ -114,7 +124,7 @@ class MainActivity : Activity() {
         content.addView(sectionCard("CẬP NHẬT ỨNG DỤNG",
             "Bản hiện tại chưa có trình cập nhật trong app. Mục tiêu là kiểm tra GitHub Releases, tải APK và yêu cầu Android xác nhận cài đặt."))
 
-        content.addView(text("BUILD 0.4.0  •  USB SERIAL TERMINAL", 11, muted, true).apply {
+        content.addView(text("BUILD 0.5.0  •  WINLATOR RUNTIME INTEGRATION", 11, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(22), 0, dp(8))
         })
